@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INFOSEC // Revision Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f0d;
+    --panel:#0f1613;
+    --panel-2:#141d19;
+    --line:#1e2b26;
+    --text:#dbe8e2;
+    --text-dim:#7c9089;
+    --text-faint:#4d5f58;
+    --green:#4af2a1;
+    --amber:#f2b84a;
+    --red:#f2574a;
+    --blue:#5ac8f2;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(74,242,161,0.05), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(90,200,242,0.04), transparent 40%);
+    min-height:100%;
+  }
+  ::selection{background:var(--green); color:#04120a;}
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px;}
+  ::-webkit-scrollbar-thumb:hover{background:var(--text-faint);}
+
+  a{color:inherit;}
+  .app{display:grid; grid-template-columns:250px 1fr; min-height:100vh;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    border-right:1px solid var(--line);
+    padding:22px 16px;
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+    background:linear-gradient(180deg, rgba(20,29,25,0.4), transparent 200px);
+  }
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:26px; padding:0 6px;}
+  .brand-dot{width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); flex-shrink:0; animation:pulse 2.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+  .brand-text{font-family:var(--mono); font-size:13px; letter-spacing:0.5px; font-weight:700; color:var(--text);}
+  .brand-sub{font-family:var(--mono); font-size:9px; color:var(--text-faint); letter-spacing:1.5px; margin-top:2px;}
+
+  .nav-group{margin-bottom:18px;}
+  .nav-label{font-family:var(--mono); font-size:9.5px; letter-spacing:1.6px; color:var(--text-faint); text-transform:uppercase; padding:0 10px; margin-bottom:6px;}
+  .nav-item{
+    display:flex; align-items:center; gap:9px;
+    padding:8px 10px; border-radius:6px; cursor:pointer;
+    font-size:13px; color:var(--text-dim); font-weight:500;
+    border-left:2px solid transparent;
+    transition:all .15s ease;
+  }
+  .nav-item:hover{background:var(--panel-2); color:var(--text);}
+  .nav-item.active{background:var(--panel-2); color:var(--green); border-left-color:var(--green);}
+  .nav-item .tag{
+    font-family:var(--mono); font-size:9px; color:var(--text-faint);
+    background:var(--panel); border:1px solid var(--line); border-radius:4px;
+    padding:1px 5px; margin-left:auto;
+  }
+  .nav-item.active .tag{color:var(--green); border-color:rgba(74,242,161,0.3);}
+
+  /* ---------- MAIN ---------- */
+  .main{padding:0; max-width:100%; overflow-x:hidden;}
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; gap:14px;
+    padding:14px 32px; border-bottom:1px solid var(--line);
+    background:rgba(10,15,13,0.85); backdrop-filter:blur(10px);
+  }
+  .search-wrap{
+    flex:1; max-width:420px; display:flex; align-items:center; gap:8px;
+    background:var(--panel); border:1px solid var(--line); border-radius:7px;
+    padding:8px 12px;
+  }
+  .search-wrap svg{flex-shrink:0; opacity:0.5;}
+  #search{
+    background:transparent; border:none; outline:none; color:var(--text);
+    font-family:var(--mono); font-size:12.5px; width:100%;
+  }
+  #search::placeholder{color:var(--text-faint);}
+  .kbd{font-family:var(--mono); font-size:10px; color:var(--text-faint); border:1px solid var(--line); padding:1px 5px; border-radius:4px;}
+  .status{font-family:var(--mono); font-size:10.5px; color:var(--text-faint); margin-left:auto; display:flex; gap:16px;}
+  .status span b{color:var(--green); font-weight:600;}
+
+  .content{padding:40px 44px 100px; max-width:980px;}
+
+  /* ---------- HERO ---------- */
+  .hero{margin-bottom:56px;}
+  .hero-eyebrow{font-family:var(--mono); font-size:11px; color:var(--green); letter-spacing:2px; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .hero-eyebrow::before{content:'';width:16px;height:1px;background:var(--green);}
+  .hero h1{font-family:var(--mono); font-size:clamp(28px,4vw,42px); font-weight:800; line-height:1.15; letter-spacing:-0.5px; margin-bottom:16px;}
+  .hero h1 .accent{color:var(--green);}
+  .hero p{color:var(--text-dim); font-size:15px; max-width:560px; line-height:1.6; margin-bottom:28px;}
+
+  .terminal{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    overflow:hidden; box-shadow:0 20px 60px -20px rgba(0,0,0,0.6);
+  }
+  .terminal-head{
+    display:flex; align-items:center; gap:6px; padding:10px 14px;
+    border-bottom:1px solid var(--line); background:var(--panel-2);
+  }
+  .terminal-head .dot{width:9px;height:9px;border-radius:50%;}
+  .terminal-head .dot:nth-child(1){background:#f25c54;}
+  .terminal-head .dot:nth-child(2){background:#f2b84a;}
+  .terminal-head .dot:nth-child(3){background:#4af2a1;}
+  .terminal-head .title{font-family:var(--mono); font-size:10.5px; color:var(--text-faint); margin-left:8px;}
+  .terminal-body{padding:18px 20px; font-family:var(--mono); font-size:12.5px; line-height:1.9;}
+  .terminal-body .line{color:var(--text-dim);}
+  .terminal-body .prompt{color:var(--green);}
+  .terminal-body .out{color:var(--text);}
+  .terminal-body .cursor{display:inline-block; width:7px; height:14px; background:var(--green); vertical-align:middle; animation:blink 1s step-end infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .stat-row{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); margin-top:1px;}
+  .stat{background:var(--panel); padding:14px 16px;}
+  .stat .n{font-family:var(--mono); font-size:22px; font-weight:700; color:var(--green);}
+  .stat .l{font-family:var(--mono); font-size:9.5px; color:var(--text-faint); letter-spacing:1px; margin-top:3px; text-transform:uppercase;}
+
+  /* ---------- SECTIONS ---------- */
+  .unit-block{margin-bottom:8px;}
+  .unit-header{
+    display:flex; align-items:baseline; gap:12px; margin:64px 0 22px;
+    padding-bottom:14px; border-bottom:1px solid var(--line);
+  }
+  .unit-header .num{font-family:var(--mono); font-size:13px; color:var(--green); font-weight:700;}
+  .unit-header h2{font-family:var(--mono); font-size:20px; font-weight:700; letter-spacing:-0.2px;}
+
+  .topic{margin-bottom:34px; scroll-margin-top:80px;}
+  .topic h3{font-size:16.5px; font-weight:700; margin-bottom:4px; color:var(--text); display:flex; align-items:center; gap:8px;}
+  .topic h3 .star{color:var(--amber); font-size:12px;}
+  .topic .desc{color:var(--text-dim); font-size:14px; line-height:1.7; margin-bottom:12px;}
+  .topic .desc b{color:var(--text); font-weight:600;}
+
+  ul.plain{list-style:none; margin:10px 0;}
+  ul.plain li{
+    position:relative; padding-left:18px; font-size:13.5px; color:var(--text-dim);
+    line-height:1.8;
+  }
+  ul.plain li::before{content:'▸'; position:absolute; left:0; color:var(--green); font-size:11px; top:3px;}
+  ul.plain li b{color:var(--text); font-weight:600;}
+
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:16px 18px; margin:12px 0;
+  }
+  .card-label{font-family:var(--mono); font-size:9.5px; color:var(--text-faint); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px;}
+
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  th{
+    text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--text-faint); padding:8px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  td{padding:9px 12px; border-bottom:1px solid var(--line); color:var(--text-dim);}
+  tr:last-child td{border-bottom:none;}
+  td b, td.k{color:var(--green); font-family:var(--mono); font-weight:600;}
+  tr:hover td{background:rgba(74,242,161,0.03);}
+
+  .code{
+    background:#080b0a; border:1px solid var(--line); border-radius:7px;
+    padding:12px 16px; margin:10px 0; font-family:var(--mono); font-size:12.5px;
+    color:var(--green); display:flex; align-items:center; justify-content:space-between; gap:12px;
+    overflow-x:auto;
+  }
+  .code span{white-space:nowrap;}
+  .copy-btn{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text-faint);
+    font-family:var(--mono); font-size:10px; padding:4px 9px; border-radius:5px; cursor:pointer;
+    flex-shrink:0; transition:all .15s;
+  }
+  .copy-btn:hover{color:var(--green); border-color:var(--green);}
+
+  .vs-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0;}
+  .vs-col{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px;}
+  .vs-col .vs-head{font-family:var(--mono); font-size:11.5px; font-weight:700; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--line);}
+  .vs-col.a .vs-head{color:var(--blue);}
+  .vs-col.b .vs-head{color:var(--amber);}
+  .vs-col p{font-size:12.5px; color:var(--text-dim); line-height:1.8; margin-bottom:6px;}
+  @media (max-width:640px){.vs-grid{grid-template-columns:1fr;}}
+
+  .trick{
+    display:flex; gap:10px; align-items:flex-start;
+    background:linear-gradient(90deg, rgba(242,184,74,0.08), transparent);
+    border-left:2px solid var(--amber); border-radius:0 8px 8px 0;
+    padding:11px 16px; margin:14px 0; font-size:13px; color:var(--text-dim);
+  }
+  .trick b{color:var(--amber); font-family:var(--mono); font-size:10.5px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:3px;}
+
+  .threat-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin:14px 0;}
+  .threat-item{background:var(--panel); border:1px solid var(--line); border-left:2px solid var(--red); border-radius:0 7px 7px 0; padding:11px 14px;}
+  .threat-item .t-name{font-weight:700; font-size:13.5px; margin-bottom:3px;}
+  .threat-item .t-sub{font-size:12px; color:var(--text-faint); line-height:1.5;}
+
+  mark.hl{background:rgba(74,242,161,0.28); color:var(--green); padding:0 2px; border-radius:2px;}
+  .hidden{display:none !important;}
+
+  /* Exam Qs */
+  .qlist{list-style:none; counter-reset:q;}
+  .qlist li{
+    counter-increment:q; position:relative; padding:10px 14px 10px 40px;
+    font-size:13.5px; color:var(--text-dim); border-bottom:1px solid var(--line);
+    cursor:default;
+  }
+  .qlist li:hover{color:var(--text); background:rgba(74,242,161,0.03);}
+  .qlist li::before{
+    content:counter(q); position:absolute; left:0; top:9px; width:24px; height:24px;
+    border:1px solid var(--line); border-radius:5px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:10.5px; color:var(--text-faint);
+  }
+  .qgroup{margin-bottom:30px;}
+  .qgroup h4{font-family:var(--mono); font-size:12px; color:var(--green); letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;}
+
+  /* Revision cheat strip */
+  .cheat-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:16px;}
+  .cheat-item{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:13px 15px;}
+  .cheat-item .k{font-family:var(--mono); font-size:12px; color:var(--blue); font-weight:700; margin-bottom:4px;}
+  .cheat-item .v{font-size:12.5px; color:var(--text-dim); line-height:1.6;}
+  .cheat-item .v .arrow{color:var(--green); margin:0 4px;}
+
+  footer{
+    margin-top:80px; padding-top:24px; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:11px; color:var(--text-faint); text-align:center;
+  }
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{position:relative; height:auto; display:flex; flex-wrap:wrap; gap:6px; padding:16px; border-right:none; border-bottom:1px solid var(--line);}
+    .nav-group{display:none;}
+    .content{padding:28px 20px;}
+    .stat-row{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-text">INFOSEC://REVISION</div>
+        <div class="brand-sub">SEMESTER EXAM PREP</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Unit 1</div>
+      <div class="nav-item" data-target="u1">Information Security <span class="tag">CIA</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Unit 2</div>
+      <div class="nav-item" data-target="u2">Vulnerability Scanning <span class="tag">NMAP</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Unit 3</div>
+      <div class="nav-item" data-target="u3">Network Defense <span class="tag">IDS/IPS</span></div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Exam Prep</div>
+      <div class="nav-item" data-target="exam">Priority Questions <span class="tag">100%</span></div>
+      <div class="nav-item" data-target="revise">Last-Minute Recall <span class="tag">⚡</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search" type="text" placeholder="grep the notes...">
+      </div>
+      <span class="kbd">/ to focus</span>
+      <div class="status">
+        <span>units: <b>3</b></span>
+        <span>topics: <b>32</b></span>
+        <span id="matchcount"></span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-eyebrow">BOOT SEQUENCE COMPLETE</div>
+        <h1>Three units.<br>One <span class="accent">CIA triad</span>.<br>Zero surprises tomorrow.</h1>
+        <p>A scannable pass through Information Security, Vulnerability Scanning, and Network Defense Tools — built from your notes, structured like a system you're auditing.</p>
+
+        <div class="terminal">
+          <div class="terminal-head">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            <div class="title">revision@infosec: ~</div>
+          </div>
+          <div class="terminal-body">
+            <div class="line"><span class="prompt">$</span> <span class="out">whoami</span></div>
+            <div class="line out">student_preparing_for_exam</div>
+            <div class="line"><span class="prompt">$</span> <span class="out">cat priority_topics.txt</span></div>
+            <div class="line out">CIA Triad · Threats · Nmap · Wireshark · Firewall · IDS vs IPS</div>
+            <div class="line"><span class="prompt">$</span> <span class="cursor"></span></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><div class="n">3</div><div class="l">Pillars of CIA</div></div>
+            <div class="stat"><div class="n">7</div><div class="l">Major Threats</div></div>
+            <div class="stat"><div class="n">12</div><div class="l">Common Ports</div></div>
+            <div class="stat"><div class="n">32</div><div class="l">Priority Qs</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= UNIT 1 ================= -->
+      <div class="unit-block" id="u1">
+        <div class="unit-header"><span class="num">UNIT 01</span><h2>Information Security</h2></div>
+
+        <div class="topic" data-kw="information system components hardware software data people procedures network">
+          <h3>Information System</h3>
+          <p class="desc">An organized system that collects, processes, stores, and distributes data to produce <b>useful information</b>.</p>
+          <ul class="plain">
+            <li><b>Hardware</b> — computer, server, printer, networking devices</li>
+            <li><b>Software</b> — OS, applications</li>
+            <li><b>Data</b> — raw facts and figures</li>
+            <li><b>People</b> — users, administrators, managers</li>
+            <li><b>Procedures</b> — rules and processes</li>
+            <li><b>Network</b> — communication infrastructure</li>
+          </ul>
+        </div>
+
+        <div class="topic" data-kw="types of information systems tps mis dss ess eis erp crm">
+          <h3>Types of Information Systems</h3>
+          <table>
+            <tr><th>System</th><th>Purpose</th></tr>
+            <tr><td class="k">TPS</td><td>Processes daily transactions</td></tr>
+            <tr><td class="k">MIS</td><td>Provides management reports</td></tr>
+            <tr><td class="k">DSS</td><td>Helps in decision making</td></tr>
+            <tr><td class="k">ESS / EIS</td><td>Senior management's strategic decisions</td></tr>
+            <tr><td class="k">ERP</td><td>Integrates an organization's departments</td></tr>
+            <tr><td class="k">CRM</td><td>Manages customer information / relationships</td></tr>
+          </table>
+        </div>
+
+        <div class="topic" data-kw="sdlc development planning analysis design testing implementation maintenance">
+          <h3>Development of Information Systems — SDLC</h3>
+          <div class="code"><span>Planning → Analysis → Design → Development → Testing → Implementation → Maintenance</span></div>
+          <p class="desc">This process is generally called the <b>System Development Life Cycle (SDLC)</b>.</p>
+        </div>
+
+        <div class="topic" data-kw="information security cia triad confidentiality integrity availability">
+          <h3>Information Security & the CIA Triad <span class="star">★ VERY IMPORTANT</span></h3>
+          <p class="desc">Information Security protects information from <b>unauthorized access, use, modification, disclosure, disruption, and destruction</b>.</p>
+          <div class="vs-grid" style="grid-template-columns:repeat(3,1fr);">
+            <div class="vs-col a" style="border-left:2px solid var(--green);">
+              <div class="vs-head" style="color:var(--green);">C — Confidentiality</div>
+              <p>Information is accessed only by authorized persons.</p>
+              <p style="color:var(--text-faint);font-size:11.5px;">e.g. password-protected files</p>
+            </div>
+            <div class="vs-col a" style="border-left:2px solid var(--blue);">
+              <div class="vs-head" style="color:var(--blue);">I — Integrity</div>
+              <p>Information stays accurate and unchanged.</p>
+              <p style="color:var(--text-faint);font-size:11.5px;">e.g. preventing unauthorized DB changes</p>
+            </div>
+            <div class="vs-col a" style="border-left:2px solid var(--amber);">
+              <div class="vs-head" style="color:var(--amber);">A — Availability</div>
+              <p>Information is available to authorized users when needed.</p>
+              <p style="color:var(--text-faint);font-size:11.5px;">e.g. keeping a server continuously up</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="topic" data-kw="need for information security unauthorized access theft privacy financial business continuity">
+          <h3>Need for Information Security</h3>
+          <ul class="plain">
+            <li>Prevent unauthorized access</li>
+            <li>Prevent data theft</li>
+            <li>Protect privacy</li>
+            <li>Reduce financial loss</li>
+            <li>Maintain business continuity</li>
+            <li>Protection from cyber attacks</li>
+            <li>Maintain customer trust</li>
+            <li>Fulfil legal / regulatory requirements</li>
+          </ul>
+        </div>
+
+        <div class="topic" data-kw="threats malware virus worm trojan ransomware spyware phishing password attack brute force dictionary credential stuffing social engineering dos ddos insider threat data theft">
+          <h3>Threats to Information Systems <span class="star">★ VERY IMPORTANT</span></h3>
+          <p class="desc">A threat is a potential danger that can damage an information system.</p>
+          <div class="threat-grid">
+            <div class="threat-item"><div class="t-name">Malware</div><div class="t-sub">Virus, worm, trojan, ransomware, spyware</div></div>
+            <div class="threat-item"><div class="t-name">Phishing</div><div class="t-sub">Fake email/message used to steal sensitive info</div></div>
+            <div class="threat-item"><div class="t-name">Password Attack</div><div class="t-sub">Brute force, dictionary attack, credential stuffing</div></div>
+            <div class="threat-item"><div class="t-name">Social Engineering</div><div class="t-sub">Exploiting human psychology to obtain information</div></div>
+            <div class="threat-item"><div class="t-name">DoS / DDoS</div><div class="t-sub">Making a service unavailable</div></div>
+            <div class="threat-item"><div class="t-name">Insider Threat</div><div class="t-sub">Attack from an authorized person inside the org</div></div>
+            <div class="threat-item"><div class="t-name">Data Theft</div><div class="t-sub">Stealing confidential information</div></div>
+          </div>
+        </div>
+
+        <div class="topic" data-kw="information assurance ia confidentiality integrity availability authentication authorization non-repudiation">
+          <h3>Information Assurance</h3>
+          <p class="desc">Information Assurance (IA) ensures the confidentiality, integrity, availability, authenticity, and non-repudiation of information.</p>
+          <ul class="plain">
+            <li><b>Confidentiality · Integrity · Availability</b></li>
+            <li><b>Authentication</b> — verifying identity</li>
+            <li><b>Authorization</b> — granting access rights</li>
+            <li><b>Non-repudiation</b> — action cannot be denied later</li>
+          </ul>
+        </div>
+
+        <div class="topic" data-kw="information security vs information assurance comparison">
+          <h3>Information Security vs Information Assurance</h3>
+          <div class="vs-grid">
+            <div class="vs-col a">
+              <div class="vs-head">Information Security</div>
+              <p>Protects information</p>
+              <p>Focuses on security controls</p>
+              <p>Prevents unauthorized access</p>
+            </div>
+            <div class="vs-col b">
+              <div class="vs-head">Information Assurance</div>
+              <p>Ensures trustworthiness of information</p>
+              <p>Focuses on risk + security + assurance</p>
+              <p>Ensures information is reliable / authentic</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="topic" data-kw="cyber security network application data cloud endpoint identity access management">
+          <h3>Cyber Security</h3>
+          <p class="desc">The practice of protecting computers, networks, applications, devices, and digital data from cyber attacks.</p>
+          <ul class="plain">
+            <li>Network Security</li>
+            <li>Application Security</li>
+            <li>Data Security</li>
+            <li>Cloud Security</li>
+            <li>Endpoint Security</li>
+            <li>Identity & Access Management</li>
+          </ul>
+        </div>
+
+        <div class="topic" data-kw="security risk analysis asset threat vulnerability assessment treatment likelihood impact formula">
+          <h3>Security Risk Analysis <span class="star">★ VERY IMPORTANT</span></h3>
+          <p class="desc">Risk Analysis identifies which threats/vulnerabilities exist and how much potential damage they could cause.</p>
+          <div class="code"><span>Asset Identification → Threat Identification → Vulnerability Identification → Risk Assessment → Risk Treatment</span></div>
+          <div class="card">
+            <div class="card-label">Risk formula</div>
+            <div style="font-family:var(--mono); font-size:16px; color:var(--green); font-weight:700;">Risk = Likelihood × Impact</div>
+            <p style="font-size:12.5px; color:var(--text-faint); margin-top:8px;">e.g. If probability of a database attack is high and the resulting damage is high → High Risk</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= UNIT 2 ================= -->
+      <div class="unit-block" id="u2">
+        <div class="unit-header"><span class="num">UNIT 02</span><h2>System Vulnerability Scanning</h2></div>
+
+        <div class="topic" data-kw="vulnerability scanning process discover scan identify analyze report fix rescan">
+          <h3>Vulnerability Scanning</h3>
+          <p class="desc">A process that identifies known security weaknesses in a network, system, or application.</p>
+          <ul class="plain">
+            <li>Find vulnerabilities</li>
+            <li>Identify open ports</li>
+            <li>Detect weak services</li>
+            <li>Identify outdated software</li>
+            <li>Suggest security improvements</li>
+          </ul>
+          <div class="code"><span>Discover → Scan → Identify Vulnerability → Analyze → Report → Fix → Rescan</span></div>
+        </div>
+
+        <div class="topic" data-kw="open port service identification common ports 21 22 23 25 53 80 110 143 443 3306 3389 ftp ssh telnet smtp dns http pop3 imap https mysql rdp">
+          <h3>Open Port / Service Identification <span class="star">★ VERY IMPORTANT</span></h3>
+          <p class="desc">A port is a logical communication endpoint. Unnecessary open ports increase the attack surface.</p>
+          <table>
+            <tr><th>Port</th><th>Service</th></tr>
+            <tr><td class="k">21</td><td>FTP</td></tr>
+            <tr><td class="k">22</td><td>SSH</td></tr>
+            <tr><td class="k">23</td><td>Telnet</td></tr>
+            <tr><td class="k">25</td><td>SMTP</td></tr>
+            <tr><td class="k">53</td><td>DNS</td></tr>
+            <tr><td class="k">80</td><td>HTTP</td></tr>
+            <tr><td class="k">110</td><td>POP3</td></tr>
+            <tr><td class="k">143</td><td>IMAP</td></tr>
+            <tr><td class="k">443</td><td>HTTPS</td></tr>
+            <tr><td class="k">3306</td><td>MySQL</td></tr>
+            <tr><td class="k">3389</td><td>RDP</td></tr>
+          </table>
+        </div>
+
+        <div class="topic" data-kw="banner grabbing version check service name os clues server type apache">
+          <h3>Banner / Version Check</h3>
+          <p class="desc">Banner Grabbing obtains information about a running service or software: service name, version, OS clues, server type.</p>
+          <div class="trick"><b>Example</b>A server response revealing "Apache 2.x" lets you look up known vulnerabilities for that outdated version.</div>
+        </div>
+
+        <div class="topic" data-kw="traffic probe source destination protocol packet abnormal traffic communication patterns">
+          <h3>Traffic Probe</h3>
+          <p class="desc">The process of observing/analyzing network traffic to identify communication patterns and suspicious activity.</p>
+          <ul class="plain"><li>Source / Destination</li><li>Protocol</li><li>Packet information</li><li>Abnormal traffic</li><li>Communication patterns</li></ul>
+        </div>
+
+        <div class="topic" data-kw="vulnerability probe outdated software weak configuration open unnecessary services missing patches weak authentication">
+          <h3>Vulnerability Probe</h3>
+          <p class="desc">Checks whether a system has any known weakness present.</p>
+          <ul class="plain"><li>Outdated software</li><li>Weak configuration</li><li>Open unnecessary services</li><li>Missing security patches</li><li>Weak authentication</li></ul>
+        </div>
+
+        <div class="topic" data-kw="vulnerability examples weak password outdated software misconfiguration unnecessary open ports missing security patches">
+          <h3>Common Vulnerability Examples</h3>
+          <div class="threat-grid">
+            <div class="threat-item"><div class="t-name">Weak Password</div><div class="t-sub">Easy-to-guess password</div></div>
+            <div class="threat-item"><div class="t-name">Outdated Software</div><div class="t-sub">Old version containing known flaws</div></div>
+            <div class="threat-item"><div class="t-name">Misconfiguration</div><div class="t-sub">Incorrect firewall/server settings</div></div>
+            <div class="threat-item"><div class="t-name">Unnecessary Open Ports</div><div class="t-sub">Unused services exposed to network</div></div>
+            <div class="threat-item"><div class="t-name">Missing Patches</div><div class="t-sub">Known vulnerabilities remain unpatched</div></div>
+          </div>
+        </div>
+
+        <div class="topic" data-kw="network vulnerability scanning steps discovery host identification port scanning service version detection assessment report">
+          <h3>Network Vulnerability Scanning</h3>
+          <p class="desc">Scanning network devices and services to identify security weaknesses.</p>
+          <div class="code"><span>Network discovery → Host ID → Port scanning → Service ID → Version detection → Vulnerability assessment → Report</span></div>
+        </div>
+
+        <div class="topic" data-kw="netcat nc swiss army knife tcp udp port testing troubleshooting data transfer">
+          <h3>Netcat <span class="star">★ VERY IMPORTANT</span></h3>
+          <p class="desc">Netcat (nc) is called the <b>Swiss Army Knife of networking</b>. Used for TCP/UDP connections, port testing, troubleshooting, and data transfer.</p>
+          <div class="code"><span>nc -zv 192.168.1.10 80</span><button class="copy-btn" data-copy="nc -zv 192.168.1.10 80">copy</button></div>
+          <p class="desc" style="font-size:12.5px;">Checks connectivity to port 80 on the given host.</p>
+        </div>
+
+        <div class="topic" data-kw="nmap network mapper host discovery port scanning service detection version detection os detection network mapping commands">
+          <h3>Nmap <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <p class="desc">Nmap (Network Mapper) is a popular network discovery and security auditing tool.</p>
+          <ul class="plain"><li>Host discovery</li><li>Port scanning</li><li>Service detection</li><li>Version detection</li><li>OS detection</li><li>Network mapping</li></ul>
+          <div class="code"><span>nmap 192.168.1.1</span><button class="copy-btn" data-copy="nmap 192.168.1.1">copy</button></div>
+          <p class="desc" style="font-size:12px;">Basic scan.</p>
+          <div class="code"><span>nmap -sV 192.168.1.1</span><button class="copy-btn" data-copy="nmap -sV 192.168.1.1">copy</button></div>
+          <p class="desc" style="font-size:12px;">Service / version detection.</p>
+          <div class="code"><span>nmap -O 192.168.1.1</span><button class="copy-btn" data-copy="nmap -O 192.168.1.1">copy</button></div>
+          <p class="desc" style="font-size:12px;">OS detection.</p>
+          <div class="code"><span>nmap -A 192.168.1.1</span><button class="copy-btn" data-copy="nmap -A 192.168.1.1">copy</button></div>
+          <p class="desc" style="font-size:12px;">Aggressive scan.</p>
+          <div class="trick"><b>Exam tip</b>Prepare Nmap's definition + uses + commands — this is a guaranteed question.</div>
+        </div>
+
+        <div class="topic" data-kw="network sniffer capture analyze packets troubleshooting protocol analysis performance monitoring security investigation">
+          <h3>Network Sniffer</h3>
+          <p class="desc">A tool/software that captures and analyzes network packets.</p>
+          <ul class="plain"><li>Network troubleshooting</li><li>Protocol analysis</li><li>Performance monitoring</li><li>Security investigation</li></ul>
+        </div>
+
+        <div class="topic" data-kw="wireshark open source network protocol analyzer packet capture filtering filters http dns tcp ip.addr">
+          <h3>Wireshark <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <p class="desc">An open-source network protocol analyzer that captures and analyzes network packets.</p>
+          <ul class="plain"><li>Packet capture</li><li>Protocol analysis</li><li>Packet filtering</li><li>Network troubleshooting</li><li>Security analysis</li><li>Traffic investigation</li></ul>
+          <table>
+            <tr><th>Filter</th><th>Shows</th></tr>
+            <tr><td class="k">http</td><td>HTTP traffic</td></tr>
+            <tr><td class="k">dns</td><td>DNS traffic</td></tr>
+            <tr><td class="k">tcp</td><td>TCP traffic</td></tr>
+            <tr><td class="k">ip.addr == 192.168.1.10</td><td>Traffic to/from a specific IP</td></tr>
+          </table>
+        </div>
+
+        <div class="topic" data-kw="injection tools sql injection command injection ldap injection prevention prepared statements parameterized queries input validation least privilege">
+          <h3>Injection Tools & SQL Injection</h3>
+          <p class="desc">Injection attacks occur when an attacker misuses an application's input mechanism to execute unintended commands/data.</p>
+          <ul class="plain"><li>SQL Injection</li><li>Command Injection</li><li>LDAP Injection</li></ul>
+          <div class="card">
+            <div class="card-label">SQL Injection prevention</div>
+            <ul class="plain" style="margin:0;">
+              <li>Prepared statements</li>
+              <li>Parameterized queries</li>
+              <li>Input validation</li>
+              <li>Least privilege</li>
+              <li>Secure coding</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= UNIT 3 ================= -->
+      <div class="unit-block" id="u3">
+        <div class="unit-header"><span class="num">UNIT 03</span><h2>Network Defense Tools</h2></div>
+
+        <div class="topic" data-kw="firewall unauthorized traffic block network access control filtering segmentation logging monitoring">
+          <h3>Firewall <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <p class="desc">A security system that allows or blocks network traffic according to predefined security rules.</p>
+          <ul class="plain"><li>Block unauthorized traffic</li><li>Network access control</li><li>Traffic filtering</li><li>Network segmentation</li><li>Logging / monitoring</li></ul>
+        </div>
+
+        <div class="topic" data-kw="packet filtering firewall source ip destination ip port protocol direction block telnet">
+          <h3>Packet Filtering Firewall</h3>
+          <p class="desc">Examines individual packets and filters based on source/destination IP, port, protocol, and direction.</p>
+          <div class="code"><span>Rule: Block TCP traffic to port 23</span></div>
+          <p class="desc" style="font-size:12.5px;">This blocks Telnet traffic.</p>
+        </div>
+
+        <div class="topic" data-kw="packet filter vs firewall comparison ip port protocol filtering simple advanced stateful">
+          <h3>Packet Filter vs Firewall</h3>
+          <div class="vs-grid">
+            <div class="vs-col a">
+              <div class="vs-head">Packet Filter</div>
+              <p>Mainly filters packets on rule basis</p>
+              <p>IP / port / protocol based filtering</p>
+              <p>Relatively simple, limited context</p>
+            </div>
+            <div class="vs-col b">
+              <div class="vs-head">Firewall</div>
+              <p>Broader security mechanism</p>
+              <p>Can use multiple security techniques</p>
+              <p>More advanced, stateful/app-aware possible</p>
+            </div>
+          </div>
+          <div class="trick"><b>Exam note</b>A packet filtering firewall is a type/feature of a firewall.</div>
+        </div>
+
+        <div class="topic" data-kw="how firewall protects network internet inspection unauthorized access block segmentation">
+          <h3>How Firewall Protects a Network</h3>
+          <div class="code"><span>Internet → Firewall → Internal Network</span></div>
+          <ul class="plain"><li>Blocks unauthorized access</li><li>Filters suspicious traffic</li><li>Blocks unwanted ports</li><li>Network segmentation</li><li>Logging</li><li>Access control</li></ul>
+        </div>
+
+        <div class="topic" data-kw="stateless vs stateful firewall connection session context">
+          <h3>Stateless vs Stateful Firewall <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <div class="vs-grid">
+            <div class="vs-col a">
+              <div class="vs-head">Stateless</div>
+              <p>Checks each packet independently</p>
+              <p>No context of previous packets</p>
+              <p>Simple, faster processing</p>
+            </div>
+            <div class="vs-col b">
+              <div class="vs-head">Stateful</div>
+              <p>Maintains connection/session state</p>
+              <p>Keeps context of previous traffic</p>
+              <p>More intelligent, connection-aware</p>
+            </div>
+          </div>
+          <div class="trick"><b>Easy trick</b>Stateless = check the packet by itself · Stateful = remember the whole connection's story</div>
+        </div>
+
+        <div class="topic" data-kw="nat network address translation private public ip advantages">
+          <h3>Network Address Translation — NAT <span class="star">★★★★</span></h3>
+          <p class="desc">NAT translates private IP addresses to public IP addresses.</p>
+          <div class="code"><span>192.168.1.10, .11, .12  →  NAT  →  Public IP</span></div>
+          <ul class="plain"><li>Saves public IPv4 addresses</li><li>Hides internal IP addresses</li><li>Provides internet connectivity</li></ul>
+        </div>
+
+        <div class="topic" data-kw="port forwarding router internal device nat vs port forwarding">
+          <h3>Port Forwarding</h3>
+          <p class="desc">The router/firewall forwards incoming traffic to a specific internal device/service IP and port.</p>
+          <div class="code"><span>Internet → Public IP:8080 → Router → 192.168.1.20:80</span></div>
+          <div class="trick"><b>NAT vs Port Forwarding</b>NAT = address translation · Port Forwarding = forwards a specific incoming port to an internal service</div>
+        </div>
+
+        <div class="topic" data-kw="vpn virtual private network encryption privacy secure remote access tunnel">
+          <h3>Virtual Private Network — VPN <span class="star">★★★★</span></h3>
+          <p class="desc">Creates a secure communication tunnel over a public/insecure network.</p>
+          <ul class="plain"><li>Encryption</li><li>Privacy</li><li>Secure remote access</li><li>Data protection</li><li>Secure connectivity for remote employees</li></ul>
+          <div class="code"><span>User → VPN Client → Encrypted Tunnel → VPN Server → Private Network</span></div>
+        </div>
+
+        <div class="topic" data-kw="linux firewall ufw uncomplicated firewall commands status enable disable allow deny">
+          <h3>Linux Firewall — UFW</h3>
+          <p class="desc">UFW = Uncomplicated Firewall.</p>
+          <div class="code"><span>sudo ufw status</span><button class="copy-btn" data-copy="sudo ufw status">copy</button></div>
+          <div class="code"><span>sudo ufw enable</span><button class="copy-btn" data-copy="sudo ufw enable">copy</button></div>
+          <div class="code"><span>sudo ufw disable</span><button class="copy-btn" data-copy="sudo ufw disable">copy</button></div>
+          <div class="code"><span>sudo ufw allow 22</span><button class="copy-btn" data-copy="sudo ufw allow 22">copy</button></div>
+          <div class="code"><span>sudo ufw deny 23</span><button class="copy-btn" data-copy="sudo ufw deny 23">copy</button></div>
+        </div>
+
+        <div class="topic" data-kw="windows firewall windows defender incoming outgoing traffic control application rules port based filtering">
+          <h3>Windows Firewall</h3>
+          <p class="desc">Windows Defender Firewall is the built-in firewall of Windows OS, managed via "Windows Defender Firewall with Advanced Security".</p>
+          <ul class="plain"><li>Incoming traffic control</li><li>Outgoing traffic control</li><li>Application/network rules</li><li>Port-based filtering</li><li>Network protection</li></ul>
+        </div>
+
+        <div class="topic" data-kw="snort intrusion detection prevention system open source packet analysis architecture decoder preprocessor detection engine rules alerts">
+          <h3>Snort — IDS <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <p class="desc">Snort is an open-source network intrusion detection/prevention tool that analyzes traffic to detect suspicious/malicious activity.</p>
+          <ul class="plain"><li>Packet analysis</li><li>Traffic monitoring</li><li>Attack detection</li><li>Rule-based detection</li><li>Alerts generation</li><li>Logging</li></ul>
+          <div class="code"><span>Traffic → Packet Decoder → Preprocessors → Detection Engine → Rules → Alerts/Logs</span></div>
+        </div>
+
+        <div class="topic" data-kw="ids vs ips intrusion detection prevention system alert block active passive">
+          <h3>IDS vs IPS <span class="star">★★★★★ HIGH PRIORITY</span></h3>
+          <div class="vs-grid">
+            <div class="vs-col a">
+              <div class="vs-head">IDS — Intrusion Detection</div>
+              <p>Detects an attack</p>
+              <p>Mainly generates alerts</p>
+              <p>Usually passive</p>
+            </div>
+            <div class="vs-col b">
+              <div class="vs-head">IPS — Intrusion Prevention</div>
+              <p>Detects + blocks an attack</p>
+              <p>Takes preventive action</p>
+              <p>Usually inline / active</p>
+            </div>
+          </div>
+          <div class="trick"><b>Easy trick</b>IDS = Detect · IPS = Detect + Prevent</div>
+        </div>
+      </div>
+
+      <!-- ================= EXAM PRIORITY ================= -->
+      <div class="unit-block" id="exam">
+        <div class="unit-header"><span class="num">100%</span><h2>Priority Exam Questions</h2></div>
+
+        <div class="qgroup">
+          <h4>Unit 1</h4>
+          <ul class="qlist">
+            <li>Define Information Security.</li>
+            <li>Explain the CIA Triad.</li>
+            <li>Explain different types of Information Systems.</li>
+            <li>Explain threats to Information Systems.</li>
+            <li>What is Information Assurance?</li>
+            <li>Information Security vs Information Assurance.</li>
+            <li>What is Cyber Security?</li>
+            <li>Explain Security Risk Analysis.</li>
+            <li>Explain SDLC for Information Systems.</li>
+          </ul>
+        </div>
+
+        <div class="qgroup">
+          <h4>Unit 2</h4>
+          <ul class="qlist">
+            <li>What is Vulnerability Scanning?</li>
+            <li>Explain Open Port and Service Identification.</li>
+            <li>What is Banner Grabbing?</li>
+            <li>What is Vulnerability Probe?</li>
+            <li>Explain Network Vulnerability Scanning.</li>
+            <li>Explain Nmap and its uses.</li>
+            <li>Write important Nmap commands.</li>
+            <li>What is Netcat?</li>
+            <li>What is Network Sniffing?</li>
+            <li>Explain Wireshark.</li>
+            <li>What are Injection Attacks?</li>
+            <li>Explain SQL Injection and prevention.</li>
+          </ul>
+        </div>
+
+        <div class="qgroup">
+          <h4>Unit 3</h4>
+          <ul class="qlist">
+            <li>What is a Firewall?</li>
+            <li>Explain Packet Filtering Firewall.</li>
+            <li>Packet Filter vs Firewall.</li>
+            <li>Explain how a firewall protects a network.</li>
+            <li>Stateless vs Stateful Firewall.</li>
+            <li>Explain NAT.</li>
+            <li>Explain Port Forwarding.</li>
+            <li>NAT vs Port Forwarding.</li>
+            <li>Explain VPN and its advantages.</li>
+            <li>Explain Linux Firewall / UFW.</li>
+            <li>Explain Windows Firewall.</li>
+            <li>What is Snort?</li>
+            <li>Explain Snort architecture.</li>
+            <li>IDS vs IPS.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= LAST MINUTE REVISION ================= -->
+      <div class="unit-block" id="revise">
+        <div class="unit-header"><span class="num">⚡</span><h2>Last-Minute Recall</h2></div>
+        <div class="cheat-grid">
+          <div class="cheat-item"><div class="k">Information Security</div><div class="v">→<span class="arrow"></span>CIA</div></div>
+          <div class="cheat-item"><div class="k">Risk</div><div class="v">Likelihood <span class="arrow">×</span> Impact</div></div>
+          <div class="cheat-item"><div class="k">Scanning order</div><div class="v">Host <span class="arrow">→</span> Port <span class="arrow">→</span> Service <span class="arrow">→</span> Version <span class="arrow">→</span> Vulnerability</div></div>
+          <div class="cheat-item"><div class="k">Nmap</div><div class="v">Network Mapping</div></div>
+          <div class="cheat-item"><div class="k">Wireshark</div><div class="v">Packet Analysis</div></div>
+          <div class="cheat-item"><div class="k">Firewall</div><div class="v">Allow / Block traffic</div></div>
+          <div class="cheat-item"><div class="k">Stateless</div><div class="v">No memory of past packets</div></div>
+          <div class="cheat-item"><div class="k">Stateful</div><div class="v">Remembers connection state</div></div>
+          <div class="cheat-item"><div class="k">NAT</div><div class="v">IP translation</div></div>
+          <div class="cheat-item"><div class="k">Port Forwarding</div><div class="v">External port <span class="arrow">→</span> internal service</div></div>
+          <div class="cheat-item"><div class="k">VPN</div><div class="v">Encrypted tunnel</div></div>
+          <div class="cheat-item"><div class="k">Snort</div><div class="v">IDS / IPS engine</div></div>
+          <div class="cheat-item"><div class="k">IDS</div><div class="v">Detect only</div></div>
+          <div class="cheat-item"><div class="k">IPS</div><div class="v">Detect + Prevent</div></div>
+        </div>
+      </div>
+
+      <footer>END OF FILE — good luck with the exam. // infosec_revision.md</footer>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Sidebar navigation + active state via scroll
+  const navItems = document.querySelectorAll('.nav-item');
+  const targets = {};
+  navItems.forEach(item => {
+    const id = item.dataset.target;
+    targets[id] = document.getElementById(id);
+    item.addEventListener('click', () => {
+      targets[id].scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        navItems.forEach(n => n.classList.remove('active'));
+        const match = document.querySelector(`.nav-item[data-target="${entry.target.id}"]`);
+        if(match) match.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  Object.values(targets).forEach(t => t && observer.observe(t));
+
+  // Search / filter
+  const searchInput = document.getElementById('search');
+  const topics = document.querySelectorAll('.topic');
+  const matchCount = document.getElementById('matchcount');
+
+  function clearHighlights(){
+    document.querySelectorAll('mark.hl').forEach(m => {
+      const parent = m.parentNode;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+  }
+
+  function runSearch(){
+    const q = searchInput.value.trim().toLowerCase();
+    clearHighlights();
+    if(!q){
+      topics.forEach(t => t.classList.remove('hidden'));
+      matchCount.textContent = '';
+      return;
+    }
+    let count = 0;
+    topics.forEach(t => {
+      const kw = (t.dataset.kw || '') + ' ' + t.innerText.toLowerCase();
+      if(kw.includes(q)){
+        t.classList.remove('hidden');
+        count++;
+        const h3 = t.querySelector('h3');
+        if(h3 && h3.textContent.toLowerCase().includes(q)){
+          const regex = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'ig');
+          h3.childNodes.forEach(node=>{
+            if(node.nodeType === 3 && node.textContent.toLowerCase().includes(q)){
+              const span = document.createElement('span');
+              span.innerHTML = node.textContent.replace(regex, '<mark class="hl">$1</mark>');
+              node.replaceWith(span);
+            }
+          });
+        }
+      } else {
+        t.classList.add('hidden');
+      }
+    });
+    matchCount.textContent = count + ' match' + (count===1?'':'es');
+  }
+  searchInput.addEventListener('input', runSearch);
+  document.addEventListener('keydown', (e) => {
+    if(e.key === '/' && document.activeElement !== searchInput){
+      e.preventDefault();
+      searchInput.focus();
+    }
+    if(e.key === 'Escape'){
+      searchInput.value = '';
+      runSearch();
+      searchInput.blur();
+    }
+  });
+
+  // Copy buttons
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(btn.dataset.copy).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'copied ✓';
+        setTimeout(() => btn.textContent = orig, 1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>
